@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Botifyhub Solutions | Client Profitability Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#120b0e;--bg2:#1c1217;--bg3:#261820;--bg4:#311f29;
+  --border:#3a2530;--border2:#4d2e3c;
+  --text:#f3e8ec;--text2:#b89aa3;--text3:#6b4f59;
+  --accent:#d4145a;--accent2:#8a0f3c;
+  --green:#22c55e;--green-bg:rgba(34,197,94,.08);--green-border:rgba(34,197,94,.2);
+  --red:#ef4444;--red-bg:rgba(239,68,68,.08);--red-border:rgba(239,68,68,.2);
+  --amber:#f59e0b;--amber-bg:rgba(245,158,11,.08);--amber-border:rgba(245,158,11,.2);
+  --cyan:#f2b705;--cyan-bg:rgba(242,183,5,.08);
+  --radius:8px;--radius2:12px;--sidebar:220px;
+}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh;font-size:13px}
+.sidebar{width:var(--sidebar);min-height:100vh;background:var(--bg2);border-right:1px solid var(--border);position:fixed;left:0;top:0;bottom:0;z-index:200;display:flex;flex-direction:column;overflow-y:auto}
+.sb-header{padding:20px 16px 16px;border-bottom:1px solid var(--border);flex-shrink:0}
+.sb-brand{display:flex;align-items:center;gap:9px}
+.sb-dot{width:8px;height:8px;background:var(--green);border-radius:50%;animation:blink 2s infinite;flex-shrink:0}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.sb-name{font-size:12px;font-weight:700;color:var(--text);letter-spacing:.01em}
+.sb-sub{font-size:10px;color:var(--text3);margin-top:2px}
+.sb-period{margin-top:10px;background:var(--bg3);border:1px solid var(--border2);border-radius:6px;padding:6px 10px;font-size:10px;color:var(--text2)}
+.sb-period span{display:block;font-size:11px;color:var(--accent);font-weight:600;margin-top:2px}
+.sb-nav{padding:12px 8px;flex:1}
+.sb-section{font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.12em;padding:8px 8px 4px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:var(--radius);cursor:pointer;color:var(--text2);font-size:12px;font-weight:500;margin-bottom:1px;transition:all .15s;border:none;background:none;width:100%;text-align:left}
+.nav-item:hover{background:var(--bg3);color:var(--text)}
+.nav-item.active{background:rgba(212,20,90,.12);color:var(--accent);border-left:2px solid var(--accent);padding-left:8px}
+.nav-icon{width:16px;text-align:center;font-size:14px}
+.sb-footer{padding:14px 16px;border-top:1px solid var(--border);flex-shrink:0}
+.sb-updated{font-size:10px;color:var(--text3);line-height:1.6}
+.sb-tag{display:inline-block;background:rgba(34,197,94,.1);border:1px solid var(--green-border);color:var(--green);font-size:9px;font-weight:700;padding:2px 7px;border-radius:99px;margin-bottom:4px;letter-spacing:.06em}
+.main{margin-left:var(--sidebar);flex:1;display:flex;flex-direction:column}
+.topbar{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 24px;height:52px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.topbar-left{display:flex;align-items:center;gap:12px}
+.topbar-title{font-size:14px;font-weight:700;color:var(--text)}
+.topbar-divider{width:1px;height:18px;background:var(--border2)}
+.topbar-breadcrumb{font-size:12px;color:var(--text3)}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.tb-pill{background:var(--bg3);border:1px solid var(--border2);border-radius:6px;padding:4px 12px;font-size:11px;color:var(--text2)}
+.tb-btn{background:var(--accent2);color:#fff;border:none;border-radius:6px;padding:5px 14px;font-size:11px;font-weight:600;cursor:pointer;transition:background .15s}
+.tb-btn:hover{background:var(--accent)}
+.tab-bar{background:var(--bg2);border-bottom:1px solid var(--border);display:flex;padding:0 24px;overflow-x:auto;flex-shrink:0}
+.tab-btn{padding:11px 16px;font-size:12px;font-weight:500;color:var(--text3);cursor:pointer;border:none;background:none;border-bottom:2px solid transparent;white-space:nowrap;transition:all .15s}
+.tab-btn:hover{color:var(--text2)}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
+.content{padding:20px 24px;flex:1}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+.banner{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius2);padding:16px 20px;display:flex;align-items:center;gap:0;margin-bottom:20px;overflow-x:auto;flex-wrap:wrap;gap:0}
+.banner-co{flex-shrink:0;margin-right:24px}
+.banner-co-name{font-size:13px;font-weight:700;color:var(--text)}
+.banner-co-sub{font-size:10px;color:var(--text3);margin-top:2px}
+.banner-sep{width:1px;height:36px;background:var(--border2);margin:0 20px;flex-shrink:0}
+.banner-stat{text-align:right;flex:1;min-width:100px}
+.banner-stat-label{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.1em}
+.banner-stat-value{font-size:17px;font-weight:700;color:var(--text);letter-spacing:-.02em;margin-top:2px}
+.banner-stat-chg{font-size:10px;font-weight:600;margin-top:3px}
+.up{color:var(--green)}.down{color:var(--red)}.flat{color:var(--amber)}
+.sec-title{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.sec-title::after{content:'';flex:1;height:1px;background:var(--border)}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:12px;margin-bottom:20px}
+.kpi{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius2);padding:14px 16px;position:relative;overflow:hidden;transition:border-color .15s}
+.kpi:hover{border-color:var(--border2)}
+.kpi-accent{position:absolute;top:0;left:0;right:0;height:2px}
+.kpi-accent.blue{background:var(--accent)}.kpi-accent.green{background:var(--green)}.kpi-accent.red{background:var(--red)}.kpi-accent.amber{background:var(--amber)}.kpi-accent.cyan{background:var(--cyan)}
+.kpi-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
+.kpi-value{font-size:20px;font-weight:700;color:var(--text);letter-spacing:-.02em;line-height:1.1}
+.kpi-sub{font-size:10px;color:var(--text3);margin-top:4px}
+.kpi-chg{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;margin-top:7px;padding:2px 8px;border-radius:99px}
+.kpi-chg.up{background:var(--green-bg);border:1px solid var(--green-border);color:var(--green)}
+.kpi-chg.down{background:var(--red-bg);border:1px solid var(--red-border);color:var(--red)}
+.kpi-chg.flat{background:var(--amber-bg);border:1px solid var(--amber-border);color:var(--amber)}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:20px}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius2);padding:16px 18px}
+.card-title{font-size:12px;font-weight:700;color:var(--text);margin-bottom:14px;display:flex;align-items:center;justify-content:space-between}
+.card-tag{font-size:9px;color:var(--text3);background:var(--bg3);border:1px solid var(--border);padding:2px 7px;border-radius:4px}
+.chart-box{position:relative;height:200px}
+.chart-box.sm{height:160px}
+.chart-box.lg{height:240px}
+.chart-box.xl{height:300px}
+.bk-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)}
+.bk-row:last-child{border-bottom:none}
+.bk-name{font-size:11px;color:var(--text2);flex:0 0 160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk-bar-wrap{flex:1;height:3px;background:var(--bg3);border-radius:99px;overflow:hidden}
+.bk-bar{height:3px;border-radius:99px;transition:width .7s}
+.bk-bar.blue{background:var(--accent)}.bk-bar.green{background:var(--green)}.bk-bar.red{background:var(--red)}.bk-bar.amber{background:var(--amber)}.bk-bar.cyan{background:var(--cyan)}
+.bk-val{font-size:11px;font-weight:700;color:var(--text);flex:0 0 100px;text-align:right}
+.bk-pct{font-size:10px;color:var(--text3);flex:0 0 40px;text-align:right}
+.fin-table{width:100%;border-collapse:collapse;font-size:11px}
+.fin-table th{background:var(--bg3);padding:7px 12px;text-align:left;color:var(--text3);font-size:10px;text-transform:uppercase;letter-spacing:.07em;border-bottom:1px solid var(--border)}
+.fin-table td{padding:8px 12px;border-bottom:1px solid var(--border);color:var(--text2)}
+.fin-table tr:hover td{background:var(--bg3)}
+.fin-table tr.total td{color:var(--text);font-weight:700;background:var(--bg3)}
+.fin-table td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;color:var(--text)}
+.pill{display:inline-block;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:700}
+.pill.up{background:var(--green-bg);border:1px solid var(--green-border);color:var(--green)}
+.pill.down{background:var(--red-bg);border:1px solid var(--red-border);color:var(--red)}
+.pill.flat{background:var(--amber-bg);border:1px solid var(--amber-border);color:var(--amber)}
+.pill.high{background:rgba(239,68,68,.12);border:1px solid var(--red-border);color:var(--red)}
+.pill.medium{background:rgba(245,158,11,.12);border:1px solid var(--amber-border);color:var(--amber)}
+.pill.low{background:rgba(34,197,94,.12);border:1px solid var(--green-border);color:var(--green)}
+.pill.poor{background:rgba(239,68,68,.12);border:1px solid var(--red-border);color:var(--red)}
+.pill.watch{background:rgba(245,158,11,.12);border:1px solid var(--amber-border);color:var(--amber)}
+.pill.good{background:rgba(34,197,94,.12);border:1px solid var(--green-border);color:var(--green)}
+.pill.star{background:rgba(212,20,90,.12);border:1px solid rgba(212,20,90,.3);color:var(--accent)}
+.search-bar{display:flex;gap:10px;margin-bottom:16px;align-items:center}
+.search-input{flex:1;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);padding:8px 14px;color:var(--text);font-size:12px;outline:none}
+.search-input:focus{border-color:var(--accent)}
+.search-input::placeholder{color:var(--text3)}
+.alert-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-bottom:20px}
+.alert-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius2);padding:14px 16px;border-left:3px solid transparent}
+.alert-card.high{border-left-color:var(--red)}
+.alert-card.medium{border-left-color:var(--amber)}
+.alert-card.low-a{border-left-color:var(--green)}
+.alert-name{font-size:12px;font-weight:700;color:var(--text);margin-bottom:6px}
+.alert-meta{display:flex;gap:10px;flex-wrap:wrap}
+.alert-item{font-size:10px;color:var(--text3)}
+.alert-item span{color:var(--text2);font-weight:600}
+.prog-wrap{height:4px;background:var(--bg3);border-radius:99px;overflow:hidden;margin-top:4px}
+.prog-bar{height:4px;border-radius:99px}
+.top10-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px}
+.margin-alert-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius2);padding:14px 16px;border-left:3px solid var(--amber);margin-bottom:10px}
+.margin-alert-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.margin-alert-name{font-size:12px;font-weight:700;color:var(--text)}
+.margin-alert-badge{font-size:9px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--amber-bg);border:1px solid var(--amber-border);color:var(--amber)}
+.margin-alert-detail{display:flex;gap:18px}
+.margin-alert-item{font-size:10px;color:var(--text3)}
+.margin-alert-item span{color:var(--text2);font-weight:600}
+.margin-trend-arrow{font-size:14px}
+</style>
+</head>
+<body>
+ 
+<aside class="sidebar">
+  <div class="sb-header">
+    <div class="sb-brand">
+      <div class="sb-dot"></div>
+      <div>
+        <div class="sb-name">Botifyhub Solutions</div>
+        <div class="sb-sub">(Pvt.) Limited</div>
+      </div>
+    </div>
+    <div class="sb-period">Financial Year<span>01 Jul 2024 – 30 Jun 2025</span></div>
+  </div>
+  <nav class="sb-nav">
+    <div class="sb-section">Overview</div>
+    <button class="nav-item active" data-tab="overview" onclick="switchTab('overview',this)"><span class="nav-icon">◈</span> Executive Summary</button>
+    <div class="sb-section">Financials</div>
+    <button class="nav-item" data-tab="pl" onclick="switchTab('pl',this)"><span class="nav-icon">◉</span> Profit & Loss</button>
+    <div class="sb-section">Client Analytics</div>
+    <button class="nav-item" data-tab="rev-ranked" onclick="switchTab('rev-ranked',this)"><span class="nav-icon">★</span> Revenue Ranked</button>
+    <button class="nav-item" data-tab="prof-ranking" onclick="switchTab('prof-ranking',this)"><span class="nav-icon">★</span> Profitability Ranking</button>
+    <button class="nav-item" data-tab="margin" onclick="switchTab('margin',this)"><span class="nav-icon">★</span> Margin per Client</button>
+    <button class="nav-item" data-tab="margin-trends" onclick="switchTab('margin-trends',this)"><span class="nav-icon">★</span> Margin Trends</button>
+    <button class="nav-item" data-tab="outstanding" onclick="switchTab('outstanding',this)"><span class="nav-icon">★</span> Outstanding & Days</button>
+    <button class="nav-item" data-tab="collection" onclick="switchTab('collection',this)"><span class="nav-icon">★</span> Collection Efficiency</button>
+    <button class="nav-item" data-tab="overdue" onclick="switchTab('overdue',this)"><span class="nav-icon">★</span> Overdue Alerts</button>
+    <button class="nav-item" data-tab="margin-alerts" onclick="switchTab('margin-alerts',this)"><span class="nav-icon">★</span> Margin Alerts</button>
+    <button class="nav-item" data-tab="top10" onclick="switchTab('top10',this)"><span class="nav-icon">★</span> Top 5 / Bottom 5</button>
+  </nav>
+  <div class="sb-footer">
+    <div class="sb-tag">LIVE</div>
+    <div class="sb-updated">FY2025 · 20 Clients<br>Updated: <span id="upd-time">—</span></div>
+  </div>
+</aside>
+ 
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-title" id="tb-title">Executive Summary</div>
+      <div class="topbar-divider"></div>
+      <div class="topbar-breadcrumb" id="tb-sub">CFO Dashboard · FY2025</div>
+    </div>
+    <div class="topbar-right">
+      <div class="tb-pill">PKR · Millions</div>
+      <div class="tb-pill" id="tb-date">—</div>
+      <button class="tb-btn" onclick="refreshData()">↻ Refresh</button>
+    </div>
+  </div>
+ 
+  <div class="tab-bar">
+    <button class="tab-btn active" data-tab="overview" onclick="switchTab('overview',this)">Summary</button>
+    <button class="tab-btn" data-tab="pl" onclick="switchTab('pl',this)">P&L</button>
+    <button class="tab-btn" data-tab="rev-ranked" onclick="switchTab('rev-ranked',this)">Rev. Ranked</button>
+    <button class="tab-btn" data-tab="prof-ranking" onclick="switchTab('prof-ranking',this)">Profitability</button>
+    <button class="tab-btn" data-tab="margin" onclick="switchTab('margin',this)">Margin</button>
+    <button class="tab-btn" data-tab="margin-trends" onclick="switchTab('margin-trends',this)">Margin Trends</button>
+    <button class="tab-btn" data-tab="outstanding" onclick="switchTab('outstanding',this)">Outstanding</button>
+    <button class="tab-btn" data-tab="collection" onclick="switchTab('collection',this)">Collection</button>
+    <button class="tab-btn" data-tab="overdue" onclick="switchTab('overdue',this)">Overdue ⚠</button>
+    <button class="tab-btn" data-tab="margin-alerts" onclick="switchTab('margin-alerts',this)">Margin Alerts ⚠</button>
+    <button class="tab-btn" data-tab="top10" onclick="switchTab('top10',this)">Top/Bot 5</button>
+  </div>
+ 
+  <div class="content">
+ 
+    <!-- ═══ OVERVIEW ═══ -->
+    <div class="tab-panel active" id="tab-overview">
+      <div class="banner">
+        <div class="banner-co"><div class="banner-co-name">Botifyhub Solutions (Pvt.) Ltd</div><div class="banner-co-sub">Client Profitability Dashboard · FY2025</div></div>
+        <div class="banner-sep"></div>
+        <div class="banner-stat"><div class="banner-stat-label">Total Revenue</div><div class="banner-stat-value">Rs. 312.4M</div><div class="banner-stat-chg up">▲ 18.3% YoY</div></div>
+        <div class="banner-sep"></div>
+        <div class="banner-stat"><div class="banner-stat-label">Total Team Cost</div><div class="banner-stat-value">Rs. 201.7M</div><div class="banner-stat-chg down">▲ 21.1% YoY</div></div>
+        <div class="banner-sep"></div>
+        <div class="banner-stat"><div class="banner-stat-label">Gross Profit</div><div class="banner-stat-value">Rs. 110.7M</div><div class="banner-stat-chg up">▲ 12.6% YoY</div></div>
+        <div class="banner-sep"></div>
+        <div class="banner-stat"><div class="banner-stat-label">Avg. Margin</div><div class="banner-stat-value">35.4%</div><div class="banner-stat-chg down">▼ 1.8pp YoY</div></div>
+        <div class="banner-sep"></div>
+        <div class="banner-stat"><div class="banner-stat-label">Outstanding AR</div><div class="banner-stat-value">Rs. 28.4M</div><div class="banner-stat-chg down">9 clients overdue</div></div>
+      </div>
+ 
+      <div class="sec-title">Key Performance Indicators</div>
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-accent blue"></div><div class="kpi-label">Total Revenue</div><div class="kpi-value">312.4M</div><div class="kpi-sub">FY2025 · 20 Clients</div><div class="kpi-chg up">▲ 18.3% vs FY2024</div></div>
+        <div class="kpi"><div class="kpi-accent red"></div><div class="kpi-label">Total Team Cost</div><div class="kpi-value">201.7M</div><div class="kpi-sub">64.6% of revenue</div><div class="kpi-chg down">▲ 21.1% — rising</div></div>
+        <div class="kpi"><div class="kpi-accent green"></div><div class="kpi-label">Gross Profit</div><div class="kpi-value">110.7M</div><div class="kpi-sub">Margin 35.4%</div><div class="kpi-chg up">▲ 12.6%</div></div>
+        <div class="kpi"><div class="kpi-accent green"></div><div class="kpi-label">Most Profitable</div><div class="kpi-value">Nexus Corp</div><div class="kpi-sub">GP: Rs.18.2M · 52.3%</div><div class="kpi-chg up">Top margin</div></div>
+        <div class="kpi"><div class="kpi-accent red"></div><div class="kpi-label">Least Profitable</div><div class="kpi-value">Echo Valley</div><div class="kpi-sub">GP: Rs.0.38M · 8.4%</div><div class="kpi-chg down">At-risk margin</div></div>
+        <div class="kpi"><div class="kpi-accent amber"></div><div class="kpi-label">Avg Client Margin</div><div class="kpi-value">35.4%</div><div class="kpi-sub">Across all 20 clients</div><div class="kpi-chg flat">▼ 1.8pp vs FY2024</div></div>
+        <div class="kpi"><div class="kpi-accent red"></div><div class="kpi-label">Profit At Risk</div><div class="kpi-value">8.2M</div><div class="kpi-sub">Clients margin &lt;20%</div><div class="kpi-chg down">5 clients</div></div>
+        <div class="kpi"><div class="kpi-accent red"></div><div class="kpi-label">Outstanding AR</div><div class="kpi-value">28.4M</div><div class="kpi-sub">9 clients with AR</div><div class="kpi-chg down">Attention needed</div></div>
+        <div class="kpi"><div class="kpi-accent amber"></div><div class="kpi-label">Margin Alerts</div><div class="kpi-value">4</div><div class="kpi-sub">Dropped &gt;10pp</div><div class="kpi-chg flat">Review required</div></div>
+      </div>
+ 
+      <div class="grid-2">
+        <div class="card"><div class="card-title">Revenue · Team Cost · Gross Profit <span class="card-tag">Rs. M · Top 8 Clients</span></div><div class="chart-box lg"><canvas id="c-overview-revgp"></canvas></div></div>
+        <div class="card"><div class="card-title">Margin % per Client <span class="card-tag">All Clients</span></div><div class="chart-box lg"><canvas id="c-overview-margins"></canvas></div></div>
+      </div>
+ 
+      <div class="sec-title">Profitability at a Glance</div>
+      <div class="grid-3" style="margin-bottom:0">
+        <div class="card"><div class="card-title">Margin Distribution</div>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-top:4px">
+            <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:12px;border-left:3px solid var(--green)">
+              <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em">High Margin (≥40%)</div>
+              <div style="font-size:22px;font-weight:700;color:var(--green);margin-top:4px">8 clients</div>
+              <div style="font-size:10px;color:var(--text3);margin-top:2px">Generating Rs.76.4M GP</div>
+            </div>
+            <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:12px;border-left:3px solid var(--amber)">
+              <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em">Mid Margin (20–39%)</div>
+              <div style="font-size:22px;font-weight:700;color:var(--amber);margin-top:4px">7 clients</div>
+              <div style="font-size:10px;color:var(--text3);margin-top:2px">Generating Rs.26.1M GP</div>
+            </div>
+            <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:12px;border-left:3px solid var(--red)">
+              <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em">Low Margin (&lt;20%)</div>
+              <div style="font-size:22px;font-weight:700;color:var(--red);margin-top:4px">5 clients</div>
+              <div style="font-size:10px;color:var(--text3);margin-top:2px">Rs.8.2M GP — At risk</div>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="grid-column:span 2"><div class="card-title">Gross Profit by Client <span class="card-tag">Rs. M · All 20 Clients</span></div><div class="chart-box xl"><canvas id="c-overview-gp-all"></canvas></div></div>
+      </div>
+    </div>
+ 
+    <!-- ═══ P&L ═══ -->
+    <div class="tab-panel" id="tab-pl">
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-accent blue"></div><div class="kpi-label">Net Revenue</div><div class="kpi-value">312.4M</div><div class="kpi-chg up">▲ 18.3%</div></div>
+        <div class="kpi"><div class="kpi-accent red"></div><div class="kpi-label">Team Cost (COGS)</div><div class="kpi-value">201.7M</div><div class="kpi-sub">64.6% of revenue</div><div class="kpi-chg down">▲ 21.1%</div></div>
+        <div class="kpi"><div class="kpi-accent green"></div><div class="kpi-label">Gross Profit</div><div class="kpi-value">110.7M</div><div class="kpi-sub">Margin 35.4%</div><div class="kpi-chg up">▲ 12.6%</div></div>
+        <div class="kpi"><div class="kpi-accent amber"></div><div class="kpi-label">Operating Expenses</div><div class="kpi-value">48.2M</div><div class="kpi-sub">Admin + overhead</div><div class="kpi-chg flat">▲ 9.4%</div></div>
+        <div class="kpi"><div class="kpi-accent blue"></div><div class="kpi-label">EBIT</div><div class="kpi-value">62.5M</div><div class="kpi-sub">EBIT margin 20.0%</div><div class="kpi-chg up">▲ 14.8%</div></div>
+        <div class="kpi"><div class="kpi-accent green"></div><div class="kpi-label">Net Profit (PAT)</div><div class="kpi-value">44.8M</div><div class="kpi-sub">Margin 14.3%</div><div class="kpi-chg up">▲ 11.2%</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card"><div class="card-title">P&L Breakdown <span class="card-tag">Rs. M</span></div><div class="chart-box lg"><canvas id="c-pl-bar"></canvas></div></div>
+        <div class="card"><div class="card-title">Margin Trend FY2023–2025 <span class="card-tag">%</span></div><div class="chart-box lg"><canvas id="c-pl-margins"></canvas></div></div>
+      </div>
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-title">Income Statement Detail</div>
+        <table class="fin-table">
+          <thead><tr><th>Line Item</th><th>FY2025</th><th>FY2024</th><th>Change</th></tr></thead>
+          <tbody>
+            <tr><td>Net Revenue</td><td class="num">312,400,000</td><td class="num">264,100,000</td><td><span class="pill up">▲ 18.3%</span></td></tr>
+            <tr><td>Team & Delivery Cost</td><td class="num">(201,700,000)</td><td class="num">(166,500,000)</td><td><span class="pill down">▲ 21.1%</span></td></tr>
+            <tr class="total"><td>Gross Profit</td><td class="num">110,700,000</td><td class="num">98,300,000</td><td><span class="pill up">▲ 12.6%</span></td></tr>
+            <tr><td>Admin & Overhead</td><td class="num">(29,100,000)</td><td class="num">(26,600,000)</td><td><span class="pill down">▲ 9.4%</span></td></tr>
+            <tr><td>Sales & Marketing</td><td class="num">(19,100,000)</td><td class="num">(17,000,000)</td><td><span class="pill down">▲ 12.4%</span></td></tr>
+            <tr class="total"><td>Operating Profit (EBIT)</td><td class="num">62,500,000</td><td class="num">54,400,000</td><td><span class="pill up">▲ 14.9%</span></td></tr>
+            <tr><td>Finance Costs</td><td class="num">(8,200,000)</td><td class="num">(6,100,000)</td><td><span class="pill down">▲ 34.4%</span></td></tr>
+            <tr><td>Other Income</td><td class="num">2,400,000</td><td class="num">1,800,000</td><td><span class="pill up">▲ 33.3%</span></td></tr>
+            <tr><td>Net Profit Before Tax</td><td class="num">56,700,000</td><td class="num">50,100,000</td><td><span class="pill up">▲ 13.2%</span></td></tr>
+            <tr><td>Taxation</td><td class="num">(11,900,000)</td><td class="num">(9,800,000)</td><td><span class="pill down">▲ 21.4%</span></td></tr>
+            <tr class="total"><td>Net Profit After Tax</td><td class="num">44,800,000</td><td class="num">40,300,000</td><td><span class="pill up">▲ 11.2%</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+ 
+    <!-- ═══ REVENUE RANKED ═══ -->
+    <div class="tab-panel" id="tab-rev-ranked">
+      <div class="sec-title">Per Client Revenue — Ranked FY2025</div>
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-accent blue"></div><div class="kpi-label">Total Revenue</div><div class="kpi-value">312.4M</div><div class="kpi-sub">FY2025 · 20 Clients</div><div class="kpi-chg up">▲ 18.3%</div></div>
+        <div class="kpi"><div class="kpi-accent green"></div><div class="kpi-label">#1 Client</div><div class="kpi-value">Rs.34.8M</div><div class="kpi-sub">Nexus Corporation</div><div class="kpi-chg up">11.1% share</div></div>
+        <div class="kpi"><div class="kpi-accent amber"></div><div class="kpi-label">Top 3 Concentration</div><div class="kpi-value">31.2%</div><div class="kpi-sub">of total revenue</div><div class="kpi-chg flat">Moderate risk</div></div>
+        <div class="kpi"><div class="kpi-accent cyan"></div><div class="kpi-label">Top 5 Concentration</div><div class="kpi-value">48.9%</div><div class="kpi-sub">of total revenue</div><div class="kpi-chg flat">Watch</div></div>
+      </div>
+      <div class="grid-2" style="margin-bottom:20px">
+        <div class="card"><div class="card-title">Top 10 Clients by Revenue <span class="card-tag">Rs. M</span></div><div class="chart-box lg"><canvas id="c-rev-top10"></canvas></div></div>
+        <div class="card"><div class="card-title">Revenue Concentration <span class="card-tag">Top 5 vs Rest</span></div><div class="chart-box lg"><canvas id="c-rev-conc"></canvas></div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">All 20 Clients — Revenue Ranked <span class="card-tag">FY2025</span></div>
+        <div class="search-bar"><input class="search-input" id="rev-search" placeholder="Search client name…" oninput="filterTable('rev-tbl',this.value,1)"></div>
+        <table class="fin-table" id="rev-tbl">
+          <thead><tr><th>Rank</th><th>Client Name</th><th>Revenue (PKR)</th><th>% of Total</th><th>Cumulative %</th><th>Margin %</th></tr></thead>
+          <tbody id="rev-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+ 
+    <!-- ═══ PROFITABILITY RANKING ═══ -->
+    <div class="tab-panel" id="tab-prof-ranking">
+      <div class="sec-title">Profitability Ranking — All Clients FY2025</div>
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-accent green"></div><div class="kpi-label">Total Gross Profit</div><div class="kpi-value">110.7M</div><div class="kpi-sub">All 20 clients</div><div class="kpi-chg up">▲ 12.6%</div></div>
+        <div class="kpi"><div class="kpi-accent green"></div><div class="kpi-label">Most Profitable</div><div class="kpi-value">Nexus Corp</div><div class="kpi-sub">GP Rs.18.2M · 52.3%</div><div class="kpi-chg up">Top earner</div></div>
+        <div class="kpi"><div class="kpi-accent red"></div><div class="kpi-label">Least Profitable</div><div class="kpi-value">Echo Valley</div><div class="kpi-sub">GP Rs.0.38M · 8.4%</div><div class="kpi-chg down">At-risk client</div></div>
+        <div class="kpi"><div class="kpi-accent amber"></div><div class="kpi-label">Avg Client Margin</div><div class="kpi-value">35.4%</div><div class="kpi-sub">Weighted average</div><div class="kpi-chg flat">▼ 1.8pp YoY</div></div>
+        <div class="kpi"><div class="kpi-accent red"></div><div class="kpi-label">Profit at Risk</div><div class="kpi-value">Rs.8.2M</div><div class="kpi-sub">5 clients &lt;20% margin</div><div class="kpi-chg down">Requires action</div></div>
+      </div>
+      <div class="grid-2" style="margin-bottom:20px">
+        <div class="card"><div class="card-title">Revenue vs Team Cost vs GP <span class="card-tag">Rs. M · Top 8</span></div><div class="chart-box lg"><canvas id="c-prof-compare"></canvas></div></div>
+        <div class="card"><div class="card-title">Gross Profit by Client <span class="card-tag">Rs. M · All 20</span></div><div class="chart-box lg"><canvas id="c-prof-gp-bar"></canvas></div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Profitability Ranking — All Clients <span class="card-tag">Sorted by Gross Profit ↓</span></div>
+        <div class="search-bar"><input class="search-input" id="prof-search" placeholder="Search client…" oninput="filterTable('prof-tbl',this.value,1)"></div>
+        <table class="fin-table" id="prof-tbl">
+          <thead><tr><th>Rank</th><th>Client Name</th><th>Revenue (PKR)</th><th>Team Cost (PKR)</th><th>Gross Profit (PKR)</th><th>Margin %</th><th>Status</th></tr></thead>
+          <tbody id="prof-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+ 
+    <!-- ═══ MARGIN PER CLIENT ═══ -->
+    <div class="tab-panel" id="tab-margin">
+      <div class="sec-title">Margin per Client — FY2025</div>
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-accent green"></div><div class="kpi-label">Avg Company Margin</div><div class="kpi-value">35.4%</div><div class="kpi-sub">Weighted avg all clients</div><div class="kpi-chg flat">FY2025</div></div>
+        <div class="kpi"><div class="kpi-accent blue"></div><div class="kpi-label">Total Gross Profit</div><div class="kpi-value">110.7M</div><div class="kpi-sub">All 20 clients</div><div class="kpi-chg up">▲ 12.6%</div></div>
+        <div class="kpi"><div class="kpi-accent green"></div><div class="kpi-label">Highest Margin</div><div class="kpi-value">52.3%</div><div class="kpi-sub">Nexus Corporation</div><div class="kpi-chg up">Top performer</div></div>
+        <div class="kpi"><div class="kpi-accent red"></div><div class="kpi-label">Lowest Margin</div><div class="kpi-value">8.4%</div><div class="kpi-sub">Echo Valley Store</div><div class="kpi-chg down">Attention needed</div></div>
+      </div>
+      <div class="grid-2" style="margin-bottom:20px">
+        <div class="card"><div class="card-title">Margin % — All Clients <span class="card-tag">%</span></div><div class="chart-box xl"><canvas id="c-margin-all"></canvas></div></div>
+        <div class="card"><div class="card-title">Revenue vs Gross Profit — Top 10 <span class="card-tag">Rs. M</span></div><div class="chart-box xl"><canvas id="c-margin-compare"></canvas></div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Margin per Client — Full List <span class="card-tag">Individual team cost per client</span></div>
+        <div class="search-bar"><input class="search-input" id="margin-search" placeholder="Search client…" oninput="filterTable('margin-tbl',this.value,1)"></div>
+        <table class="fin-table" id="margin-tbl">
+          <thead><tr><th>Rank</th><th>Client Name</th><th>Revenue (PKR)</th><th>Team Cost (PKR)</th><th>Gross Profit (PKR)</th><th>Margin %</th><th>Status</th></tr></thead>
+          <tbody id="margin-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+ 
+    <!-- ═══ MARGIN TRENDS ═══ -->
+    <div class="tab-panel" id="tab-margin-trends">
+      <div class="sec-title">Margin Trends — Monthly FY2025</div>
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-accent green"></div><div class="kpi-label">Current Month Margin</div><div class="kpi-value">34.8%</div><div class="kpi-sub">Jun 2025</div><div class="kpi-chg flat">▼ 0.6pp MoM</div></div>
+        <div class="kpi"><div class="kpi-accent amber"></div><div class="kpi-label">Peak Month</div><div class="kpi-value">38.2%</div><div class="kpi-sub">September 2024</div><div class="kpi-chg up">Best month</div></div>
+        <div class="kpi"><div class="kpi-accent red"></div><div class="kpi-label">Lowest Month</div><div class="kpi-value">32.1%</div><div class="kpi-sub">March 2025</div><div class="kpi-chg down">Team cost spike</div></div>
+        <div class="kpi"><div class="kpi-accent blue"></div><div class="kpi-label">Trend Direction</div><div class="kpi-value">↘ Mild</div><div class="kpi-sub">Costs rising faster</div><div class="kpi-chg flat">Watch</div></div>
+      </div>
+      <div class="card" style="margin-bottom:14px"><div class="card-title">Company-Wide Margin Trend FY2025 <span class="card-tag">Monthly %</span></div><div class="chart-box lg"><canvas id="c-mt-company"></canvas></div></div>
+      <div class="grid-2">
+        <div class="card"><div class="card-title">Top 5 Clients — Monthly Margin <span class="card-tag">Jan–Jun 2025</span></div><div class="chart-box lg"><canvas id="c-mt-top5"></canvas></div></div>
+        <div class="card"><div class="card-title">Declining Clients — Margin vs 6 Months Ago <span class="card-tag">pp change</span></div><div class="chart-box lg"><canvas id="c-mt-declining"></canvas></div></div>
+      </div>
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-title">YoY Margin Comparison <span class="card-tag">FY2023 · FY2024 · FY2025</span></div>
+        <table class="fin-table">
+          <thead><tr><th>Client</th><th>FY2023 Margin</th><th>FY2024 Margin</th><th>FY2025 Margin</th><th>Trend</th></tr></thead>
+          <tbody id="mt-yoy-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+ 
+    <!-- ═══ OUTSTANDING & DAYS ═══ -->
+    <div class="tab-panel" id="tab-outstanding">
+      <div class="sec-title">Per Client Outstanding AR with Estimated Days</div>
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-accent red"></div><div class="kpi-label">Total Outstanding AR</div><div class="kpi-value">28.4M</div><div class="kpi-sub">9 clients</div><div class="kpi-chg down">Requires action</div></div>
+        <div class="kpi"><div class="kpi-accent red"></div><div class="kpi-label">Highest AR</div><div class="kpi-value">8.9M</div><div class="kpi-sub">Inland Seasonal</div><div class="kpi-chg down">127 days DSO</div></div>
+        <div class="kpi"><div class="kpi-accent amber"></div><div class="kpi-label">HIGH Risk Clients</div><div class="kpi-value">5</div><div class="kpi-sub">DSO &gt; 90 days</div><div class="kpi-chg down">Urgent</div></div>
+        <div class="kpi"><div class="kpi-accent flat"></div><div class="kpi-label">MEDIUM Risk Clients</div><div class="kpi-value">2</div><div class="kpi-sub">DSO 45–90 days</div><div class="kpi-chg flat">Monitor</div></div>
+      </div>
+      <div class="grid-2" style="margin-bottom:20px">
+        <div class="card"><div class="card-title">Outstanding AR by Client <span class="card-tag">Rs. M</span></div><div class="chart-box lg"><canvas id="c-outstanding-bar"></canvas></div></div>
+        <div class="card"><div class="card-title">DSO by Client <span class="card-tag">Days</span></div><div class="chart-box lg"><canvas id="c-dso-bar"></canvas></div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Outstanding AR Detail <span class="card-tag">DSO-based estimation</span></div>
+        <div class="search-bar"><input class="search-input" id="out-search" placeholder="Search client…" oninput="filterTable('out-tbl',this.value,1)"></div>
+        <table class="fin-table" id="out-tbl">
+          <thead><tr><th>#</th><th>Client Name</th><th>Revenue (PKR)</th><th>Collected (PKR)</th><th>Outstanding (PKR)</th><th>DSO (Days)</th><th>Risk</th></tr></thead>
+          <tbody id="out-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+ 
+    <!-- ═══ COLLECTION EFFICIENCY ═══ -->
+    <div class="tab-panel" id="tab-collection">
+      <div class="sec-title">Collection Efficiency % per Client</div>
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-accent green"></div><div class="kpi-label">Avg. Efficiency</div><div class="kpi-value">90.9%</div><div class="kpi-sub">Collected / Billed</div><div class="kpi-chg flat">FY2025</div></div>
+        <div class="kpi"><div class="kpi-accent red"></div><div class="kpi-label">POOR (&lt;70%)</div><div class="kpi-value">4</div><div class="kpi-sub">clients</div><div class="kpi-chg down">Below 70%</div></div>
+        <div class="kpi"><div class="kpi-accent amber"></div><div class="kpi-label">WATCH (70–90%)</div><div class="kpi-value">3</div><div class="kpi-sub">clients</div><div class="kpi-chg flat">Monitor</div></div>
+        <div class="kpi"><div class="kpi-accent green"></div><div class="kpi-label">GOOD (90%+)</div><div class="kpi-value">13</div><div class="kpi-sub">clients</div><div class="kpi-chg up">Healthy</div></div>
+      </div>
+      <div class="grid-2" style="margin-bottom:20px">
+        <div class="card"><div class="card-title">Collection Status Distribution <span class="card-tag">Clients</span></div><div class="chart-box"><canvas id="c-coll-pie"></canvas></div></div>
+        <div class="card"><div class="card-title">Bottom Clients — Worst Efficiency <span class="card-tag">%</span></div><div class="chart-box"><canvas id="c-coll-worst"></canvas></div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">All Clients — Collection Efficiency <span class="card-tag">Sorted by Efficiency</span></div>
+        <div class="search-bar"><input class="search-input" id="coll-search" placeholder="Search client…" oninput="filterTable('coll-tbl',this.value,1)"></div>
+        <table class="fin-table" id="coll-tbl">
+          <thead><tr><th>Rank</th><th>Client Name</th><th>Revenue (PKR)</th><th>Collected (PKR)</th><th>Efficiency %</th><th>Status</th></tr></thead>
+          <tbody id="coll-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+ 
+    <!-- ═══ OVERDUE ALERTS ═══ -->
+    <div class="tab-panel" id="tab-overdue">
+      <div class="sec-title">Overdue Alerts — Clients Requiring Collection Action</div>
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-accent red"></div><div class="kpi-label">🔴 HIGH Risk</div><div class="kpi-value">5</div><div class="kpi-sub">DSO &gt; 90 days</div><div class="kpi-chg down">Urgent</div></div>
+        <div class="kpi"><div class="kpi-accent amber"></div><div class="kpi-label">🟡 MEDIUM Risk</div><div class="kpi-value">2</div><div class="kpi-sub">DSO 45–90 days</div><div class="kpi-chg flat">Monitor</div></div>
+        <div class="kpi"><div class="kpi-accent green"></div><div class="kpi-label">🟢 LOW Risk</div><div class="kpi-value">2</div><div class="kpi-sub">DSO &lt; 45 days</div><div class="kpi-chg up">OK</div></div>
+        <div class="kpi"><div class="kpi-accent red"></div><div class="kpi-label">Total At-Risk AR</div><div class="kpi-value">28.4M</div><div class="kpi-sub">Across 9 clients</div><div class="kpi-chg down">Exposure</div></div>
+      </div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-title">🔴 HIGH Risk — Immediate Action Required</div>
+        <div class="alert-grid" id="high-alerts"></div>
+      </div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-title">🟡 MEDIUM Risk — Monitor Closely</div>
+        <div class="alert-grid" id="medium-alerts"></div>
+      </div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-title">🟢 LOW Risk</div>
+        <div class="alert-grid" id="low-alerts"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Outstanding AR vs DSO — At-Risk Clients <span class="card-tag">Rs. M</span></div>
+        <div class="chart-box xl"><canvas id="c-overdue-chart"></canvas></div>
+      </div>
+    </div>
+ 
+    <!-- ═══ MARGIN ALERTS ═══ -->
+    <div class="tab-panel" id="tab-margin-alerts">
+      <div class="sec-title">Margin Alerts — Clients with Deteriorating Profitability</div>
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-accent red"></div><div class="kpi-label">🔴 Critical Drop</div><div class="kpi-value">2</div><div class="kpi-sub">Margin dropped &gt;20pp</div><div class="kpi-chg down">Immediate review</div></div>
+        <div class="kpi"><div class="kpi-accent amber"></div><div class="kpi-label">🟡 Warning</div><div class="kpi-value">2</div><div class="kpi-sub">Margin dropped 10–20pp</div><div class="kpi-chg flat">Monitor</div></div>
+        <div class="kpi"><div class="kpi-accent red"></div><div class="kpi-label">Profit Erosion</div><div class="kpi-value">Rs.9.4M</div><div class="kpi-sub">vs same period prior year</div><div class="kpi-chg down">Estimated loss</div></div>
+        <div class="kpi"><div class="kpi-accent amber"></div><div class="kpi-label">Root Cause</div><div class="kpi-value">Team Cost</div><div class="kpi-sub">Rising faster than revenue</div><div class="kpi-chg flat">Re-scope needed</div></div>
+      </div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-title">🔴 Critical — Immediate Review Required</div>
+        <div id="crit-alerts"></div>
+      </div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-title">🟡 Warning — Monitor & Action Plan</div>
+        <div id="warn-alerts"></div>
+      </div>
+      <div class="grid-2">
+        <div class="card"><div class="card-title">Margin Change vs Prior Year <span class="card-tag">pp change · Flagged Clients</span></div><div class="chart-box lg"><canvas id="c-ma-change"></canvas></div></div>
+        <div class="card"><div class="card-title">Team Cost Growth vs Revenue Growth <span class="card-tag">%</span></div><div class="chart-box lg"><canvas id="c-ma-growth"></canvas></div></div>
+      </div>
+    </div>
+ 
+    <!-- ═══ TOP 5 / BOTTOM 5 ═══ -->
+    <div class="tab-panel" id="tab-top10">
+      <div class="sec-title">Top 5 & Bottom 5 Profitable Clients FY2025</div>
+      <div class="grid-2" style="margin-bottom:20px">
+        <div class="card"><div class="card-title">Top 5 — Gross Profit <span class="card-tag">Rs. M</span></div><div class="chart-box lg"><canvas id="c-top5-bar"></canvas></div></div>
+        <div class="card"><div class="card-title">Bottom 5 — Gross Profit <span class="card-tag">Rs. M</span></div><div class="chart-box lg"><canvas id="c-bot5-bar"></canvas></div></div>
+      </div>
+      <div class="top10-grid">
+        <div class="card">
+          <div class="card-title">🏆 Top 5 Most Profitable Clients</div>
+          <table class="fin-table">
+            <thead><tr><th>#</th><th>Client</th><th>Revenue</th><th>Gross Profit</th><th>Margin %</th></tr></thead>
+            <tbody id="top5-tbody"></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-title">📉 Bottom 5 Least Profitable Clients</div>
+          <table class="fin-table">
+            <thead><tr><th>#</th><th>Client</th><th>Revenue</th><th>Gross Profit</th><th>Margin %</th></tr></thead>
+            <tbody id="bot5-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="card-title">Top 5 vs Bottom 5 — Side-by-Side Comparison <span class="card-tag">Revenue · Team Cost · GP</span></div>
+        <div class="chart-box xl"><canvas id="c-topbot-compare"></canvas></div>
+      </div>
+    </div>
+ 
+  </div><!-- /content -->
+</div><!-- /main -->
+ 
+<script>
+// ══════════════════════════════════════════════════
+// DATA MODEL — Per-client revenue, team cost, GP, margin
+// ══════════════════════════════════════════════════
+const clients = [
+  {name:'Nexus Corporation',       rev:34800000, cost:16598400, ar:0,        collected:34800000},
+  {name:'Beacon Wholesale',        rev:28400000, cost:15194400, ar:3120000,  collected:25280000},
+  {name:'Crestview Retail Group',  rev:26100000, cost:13311000, ar:0,        collected:26100000},
+  {name:'Alpha Distributors',      rev:24600000, cost:13530000, ar:0,        collected:24600000},
+  {name:'Delta Commerce',          rev:22800000, cost:12616800, ar:0,        collected:22800000},
+  {name:'Evergreen Trading',       rev:19400000, cost:11058000, ar:1840000,  collected:17560000},
+  {name:'Falcon Goods Supply',     rev:17200000, cost:9804000,  ar:4290000,  collected:12910000},
+  {name:'Goldstar Commerce',       rev:14800000, cost:8584000,  ar:0,        collected:14800000},
+  {name:'Harbor Bazaar',           rev:13600000, cost:7956800,  ar:0,        collected:13600000},
+  {name:'Inland Seasonal Buyers',  rev:12400000, cost:7564000,  ar:8920000,  collected:3480000},
+  {name:'Jasper Trade House',      rev:11200000, cost:7168000,  ar:0,        collected:11200000},
+  {name:'Keystone Distributors',   rev:10400000, cost:6448000,  ar:2140000,  collected:8260000},
+  {name:'Landmark Wholesale',      rev:9200000,  cost:5888000,  ar:1640000,  collected:7560000},
+  {name:'Metro Supply Co.',        rev:7600000,  cost:5092000,  ar:0,        collected:7600000},
+  {name:'Northview Crockery',      rev:6800000,  cost:4896000,  ar:3210000,  collected:3590000},
+  {name:'Orbit Variety Hub',       rev:4200000,  cost:2940000,  ar:0,        collected:4200000},
+  {name:'Pinnacle Traders',        rev:3100000,  cost:2325000,  ar:830000,   collected:2270000},
+  {name:'Quartz Commerce',         rev:2400000,  cost:1800000,  ar:0,        collected:2400000},
+  {name:'Redwood General Store',   rev:1900000,  cost:1520000,  ar:2210000,  collected:0},
+  {name:'Echo Valley Store',       rev:4500000,  cost:4122000,  ar:0,        collected:4500000},
+];
+ 
+// Compute derived fields
+clients.forEach(c => {
+  c.gp = c.rev - c.cost;
+  c.margin = (c.gp / c.rev * 100);
+  c.pct = (c.rev / clients.reduce((a,x)=>a+x.rev,0) * 100);
+  c.outstanding = c.ar;
+  c.collEff = c.rev > 0 ? (c.collected / c.rev * 100) : 0;
+  c.dso = c.outstanding > 0 ? Math.round(c.outstanding / (c.rev / 365)) : 0;
+  c.riskLevel = c.dso > 90 ? 'HIGH' : c.dso > 45 ? 'MEDIUM' : c.dso > 0 ? 'LOW' : null;
+  c.marginStatus = c.margin >= 40 ? 'GOOD' : c.margin >= 20 ? 'WATCH' : 'POOR';
+  c.collStatus = c.collEff >= 90 ? 'GOOD' : c.collEff >= 70 ? 'WATCH' : 'POOR';
+});
+ 
+const totalRev = clients.reduce((a,c)=>a+c.rev,0);
+const totalCost = clients.reduce((a,c)=>a+c.cost,0);
+const totalGP = clients.reduce((a,c)=>a+c.gp,0);
+const avgMargin = (totalGP/totalRev*100);
+ 
+// Sorted copies
+const byRevDesc = [...clients].sort((a,b)=>b.rev-a.rev);
+const byGPDesc  = [...clients].sort((a,b)=>b.gp-a.gp);
+const byMarginDesc = [...clients].sort((a,b)=>b.margin-a.margin);
+const byCollAsc = [...clients].sort((a,b)=>a.collEff-b.collEff);
+const withAR = clients.filter(c=>c.outstanding>0).sort((a,b)=>b.outstanding-a.outstanding);
+ 
+// Margin trend — monthly for FY2025 (Jul 2024 – Jun 2025)
+const months = ['Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar','Apr','May','Jun'];
+const companyMarginTrend = [36.2,37.1,38.2,37.8,36.9,36.1,35.4,34.8,32.1,33.6,35.1,34.8];
+ 
+// Per-client monthly margins (Jan-Jun 2025) for top 5
+const clientMonthlyMargins = {
+  'Nexus Corporation':    [54,52,50,53,52,51],
+  'Beacon Wholesale':     [46,44,45,43,40,39],
+  'Crestview Retail':     [49,50,51,50,50,49],
+  'Alpha Distributors':   [47,46,44,43,42,45],
+  'Delta Commerce':       [42,41,39,38,37,36],
+};
+ 
+// Prior year margins for YoY table (FY2023, FY2024, FY2025)
+const marginYoY = [
+  {name:'Nexus Corporation',   fy23:55.2, fy24:54.8, fy25:52.3},
+  {name:'Beacon Wholesale',    fy23:47.1, fy24:46.6, fy25:46.5},
+  {name:'Crestview Retail',    fy23:50.2, fy24:50.5, fy25:49.0},
+  {name:'Alpha Distributors',  fy23:48.3, fy24:47.0, fy25:45.0},
+  {name:'Delta Commerce',      fy23:46.1, fy24:45.2, fy25:44.6},
+  {name:'Evergreen Trading',   fy23:44.2, fy24:44.0, fy25:43.0},
+  {name:'Falcon Goods Supply', fy23:43.6, fy24:40.2, fy25:43.0},
+  {name:'Goldstar Commerce',   fy23:44.2, fy24:43.6, fy25:42.0},
+  {name:'Harbor Bazaar',       fy23:43.0, fy24:43.1, fy25:41.5},
+  {name:'Inland Seasonal',     fy23:36.0, fy24:38.8, fy25:39.0},
+  {name:'Keystone Dist.',      fy23:40.1, fy24:39.8, fy25:38.0},
+  {name:'Northview Crockery',  fy23:42.1, fy24:38.1, fy25:28.0},
+  {name:'Landmark Wholesale',  fy23:28.1, fy24:30.2, fy25:36.0},
+  {name:'Metro Supply',        fy23:28.2, fy24:33.1, fy25:33.0},
+  {name:'Pinnacle Traders',    fy23:27.3, fy24:28.6, fy25:25.0},
+  {name:'Orbit Variety Hub',   fy23:28.4, fy24:27.4, fy25:30.0},
+  {name:'Quartz Commerce',     fy23:25.1, fy24:26.1, fy25:25.0},
+  {name:'Redwood General',     fy23:32.4, fy24:28.2, fy25:20.0},
+  {name:'Jasper Trade House',  fy23:44.2, fy24:37.8, fy25:36.0},
+  {name:'Echo Valley Store',   fy23:28.1, fy24:18.2, fy25:8.4},
+];
+ 
+// Margin alerts data
+const marginAlerts = [
+  {name:'Echo Valley Store',    prevMargin:18.2, curMargin:8.4,  drop:9.8,  prevCost:3686760, curCost:4122000, rev:4500000,   severity:'CRITICAL', reason:'Team hours ballooned; scope not repriced'},
+  {name:'Northview Crockery',   prevMargin:38.1, curMargin:28.0, drop:10.1, prevCost:4207600, curCost:4896000, rev:6800000,   severity:'CRITICAL', reason:'Expanded deliverables without contract revision'},
+  {name:'Redwood General Store',prevMargin:28.2, curMargin:20.0, drop:8.2,  prevCost:1369480, curCost:1520000, rev:1900000,   severity:'WARNING',  reason:'Rising freelancer costs on project'},
+  {name:'Jasper Trade House',   prevMargin:37.8, curMargin:36.0, drop:1.8,  prevCost:6978560, curCost:7168000, rev:11200000,  severity:'WARNING',  reason:'Slight cost creep; monitor Q1 FY2026'},
+];
+ 
+// ══════════════════════════════════════════════════
+// CHART SETUP
+// ══════════════════════════════════════════════════
+const COLORS = {
+  blue:'#d4145a',green:'#22c55e',red:'#ef4444',
+  amber:'#f59e0b',cyan:'#f2b705',purple:'#a855f7',
+  grid:'rgba(255,225,235,.05)',text:'#b89aa3'
+};
+Chart.defaults.color = COLORS.text;
+Chart.defaults.font.family = "'Segoe UI',system-ui,sans-serif";
+Chart.defaults.font.size = 11;
+ 
+const base = {
+  responsive:true,maintainAspectRatio:false,
+  plugins:{legend:{labels:{boxWidth:10,padding:12,color:COLORS.text}}},
+  scales:{
+    x:{grid:{color:COLORS.grid},ticks:{color:COLORS.text}},
+    y:{grid:{color:COLORS.grid},ticks:{color:COLORS.text}}
+  }
+};
+ 
+function fc(id,cfg){const e=document.getElementById(id);if(!e)return null;return new Chart(e,cfg);}
+function M(v){return (v/1e6).toFixed(1);}
+ 
+// Overview: Rev vs Cost vs GP (top 8)
+const top8 = byRevDesc.slice(0,8);
+fc('c-overview-revgp',{type:'bar',data:{
+  labels:top8.map(c=>c.name.length>14?c.name.substring(0,14)+'…':c.name),
+  datasets:[
+    {label:'Revenue',   data:top8.map(c=>+M(c.rev)),   backgroundColor:'rgba(212,20,90,.6)',borderRadius:4},
+    {label:'Team Cost', data:top8.map(c=>+M(c.cost)),  backgroundColor:'rgba(239,68,68,.5)',borderRadius:4},
+    {label:'Gross Profit',data:top8.map(c=>+M(c.gp)), backgroundColor:'rgba(34,197,94,.7)',borderRadius:4},
+  ]
+},options:{...base,scales:{x:{...base.scales.x,ticks:{font:{size:9}}},y:{...base.scales.y,ticks:{callback:v=>`${v}M`}}}}});
+ 
+// Overview: Margin % all clients
+fc('c-overview-margins',{type:'bar',data:{
+  labels:byGPDesc.map(c=>c.name.length>12?c.name.substring(0,12)+'…':c.name),
+  datasets:[{label:'Margin %',data:byGPDesc.map(c=>+c.margin.toFixed(1)),
+    backgroundColor:byGPDesc.map(c=>c.margin>=40?'rgba(34,197,94,.7)':c.margin>=20?'rgba(245,158,11,.7)':'rgba(239,68,68,.7)'),
+    borderRadius:4}]
+},options:{...base,indexAxis:'y',plugins:{legend:{display:false}},
+  scales:{x:{...base.scales.x,min:0,max:60,ticks:{callback:v=>`${v}%`}},y:{...base.scales.y,ticks:{font:{size:9}}}}}});
+ 
+// Overview: GP all clients
+fc('c-overview-gp-all',{type:'bar',data:{
+  labels:byGPDesc.map(c=>c.name.length>14?c.name.substring(0,14)+'…':c.name),
+  datasets:[{label:'Gross Profit (M)',data:byGPDesc.map(c=>+M(c.gp)),
+    backgroundColor:byGPDesc.map(c=>c.margin>=40?'rgba(34,197,94,.7)':c.margin>=20?'rgba(245,158,11,.7)':'rgba(239,68,68,.7)'),
+    borderRadius:4}]
+},options:{...base,plugins:{legend:{display:false}},scales:{x:{...base.scales.x,ticks:{font:{size:9}}},y:{...base.scales.y,ticks:{callback:v=>`${v}M`}}}}});
+ 
+// P&L
+fc('c-pl-bar',{type:'bar',data:{labels:['Revenue','Team Cost','Gross P.','OpEx','EBIT','Finance','Net P.'],datasets:[{
+  data:[312.4,-201.7,110.7,-48.2,62.5,-8.2,44.8],
+  backgroundColor:ctx=>ctx.raw<0?'rgba(239,68,68,.6)':'rgba(34,197,94,.6)',
+  borderColor:ctx=>ctx.raw<0?COLORS.red:COLORS.green,borderWidth:1,borderRadius:5
+}]},options:{...base,plugins:{legend:{display:false}},scales:{x:{...base.scales.x},y:{...base.scales.y,ticks:{callback:v=>`${v}M`}}}}});
+ 
+fc('c-pl-margins',{type:'line',data:{labels:['FY2023','FY2024','FY2025'],datasets:[
+  {label:'Gross Margin %',data:[37.2,37.2,35.4],borderColor:COLORS.green,backgroundColor:'rgba(34,197,94,.06)',tension:.4,fill:true,pointRadius:4},
+  {label:'EBIT Margin %',data:[19.2,20.6,20.0],borderColor:COLORS.cyan,backgroundColor:'rgba(242,183,5,.06)',tension:.4,fill:true,pointRadius:4},
+  {label:'Net Margin %',data:[13.4,15.3,14.3],borderColor:COLORS.amber,backgroundColor:'rgba(245,158,11,.06)',tension:.4,fill:true,pointRadius:4},
+]},options:{...base,scales:{x:{...base.scales.x},y:{...base.scales.y,ticks:{callback:v=>`${v}%`}}}}});
+ 
+// Rev ranked top10
+fc('c-rev-top10',{type:'bar',data:{
+  labels:byRevDesc.slice(0,10).map(c=>c.name.length>16?c.name.substring(0,16)+'…':c.name),
+  datasets:[{label:'Revenue (M)',data:byRevDesc.slice(0,10).map(c=>+M(c.rev)),backgroundColor:'rgba(212,20,90,.7)',borderRadius:5}]
+},options:{...base,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{...base.scales.x,ticks:{callback:v=>`${v}M`}},y:{...base.scales.y,ticks:{font:{size:9}}}}}});
+ 
+// Revenue concentration
+const top5Rev = byRevDesc.slice(0,5).reduce((a,c)=>a+c.rev,0);
+const next5Rev = byRevDesc.slice(5,10).reduce((a,c)=>a+c.rev,0);
+const restRev  = byRevDesc.slice(10).reduce((a,c)=>a+c.rev,0);
+fc('c-rev-conc',{type:'doughnut',data:{
+  labels:['Top 5 Clients','Next 5','Remaining 10'],
+  datasets:[{data:[+M(top5Rev),+M(next5Rev),+M(restRev)],backgroundColor:[COLORS.blue,COLORS.cyan,'rgba(212,20,90,.25)'],borderWidth:0}]
+},options:{responsive:true,maintainAspectRatio:false,cutout:'55%',plugins:{legend:{position:'bottom',labels:{boxWidth:10,color:COLORS.text}}}}});
+ 
+// Profitability ranking charts
+const top8gp = byGPDesc.slice(0,8);
+fc('c-prof-compare',{type:'bar',data:{
+  labels:top8gp.map(c=>c.name.length>12?c.name.substring(0,12)+'…':c.name),
+  datasets:[
+    {label:'Revenue',     data:top8gp.map(c=>+M(c.rev)),  backgroundColor:'rgba(212,20,90,.5)',borderRadius:4},
+    {label:'Team Cost',   data:top8gp.map(c=>+M(c.cost)), backgroundColor:'rgba(239,68,68,.5)',borderRadius:4},
+    {label:'Gross Profit',data:top8gp.map(c=>+M(c.gp)),   backgroundColor:'rgba(34,197,94,.7)',borderRadius:4},
+  ]
+},options:{...base,scales:{x:{...base.scales.x,ticks:{font:{size:9}}},y:{...base.scales.y,ticks:{callback:v=>`${v}M`}}}}});
+ 
+fc('c-prof-gp-bar',{type:'bar',data:{
+  labels:byGPDesc.map(c=>c.name.length>12?c.name.substring(0,12)+'…':c.name),
+  datasets:[{label:'Gross Profit (M)',data:byGPDesc.map(c=>+M(c.gp)),
+    backgroundColor:byGPDesc.map(c=>c.margin>=40?'rgba(34,197,94,.7)':c.margin>=20?'rgba(245,158,11,.7)':'rgba(239,68,68,.7)'),
+    borderRadius:4}]
+},options:{...base,plugins:{legend:{display:false}},scales:{x:{...base.scales.x,ticks:{font:{size:9}}},y:{...base.scales.y,ticks:{callback:v=>`${v}M`}}}}});
+ 
+// Margin per client
+fc('c-margin-all',{type:'bar',data:{
+  labels:byMarginDesc.map(c=>c.name.length>14?c.name.substring(0,14)+'…':c.name),
+  datasets:[{label:'Margin %',data:byMarginDesc.map(c=>+c.margin.toFixed(1)),
+    backgroundColor:byMarginDesc.map(c=>c.margin>=40?'rgba(34,197,94,.7)':c.margin>=20?'rgba(245,158,11,.7)':'rgba(239,68,68,.7)'),
+    borderRadius:4}]
+},options:{...base,indexAxis:'y',plugins:{legend:{display:false}},
+  scales:{x:{...base.scales.x,min:0,max:60,ticks:{callback:v=>`${v}%`}},y:{...base.scales.y,ticks:{font:{size:9}}}}}});
+ 
+fc('c-margin-compare',{type:'bar',data:{
+  labels:byGPDesc.slice(0,10).map(c=>c.name.length>10?c.name.substring(0,10)+'…':c.name),
+  datasets:[
+    {label:'Revenue',     data:byGPDesc.slice(0,10).map(c=>+M(c.rev)),  backgroundColor:'rgba(212,20,90,.5)',borderRadius:4},
+    {label:'Gross Profit',data:byGPDesc.slice(0,10).map(c=>+M(c.gp)),   backgroundColor:'rgba(34,197,94,.7)',borderRadius:4},
+  ]
+},options:{...base,scales:{x:{...base.scales.x,ticks:{font:{size:9}}},y:{...base.scales.y,ticks:{callback:v=>`${v}M`}}}}});
+ 
+// Margin trends
+fc('c-mt-company',{type:'line',data:{labels:months,datasets:[
+  {label:'Company Margin %',data:companyMarginTrend,borderColor:COLORS.green,backgroundColor:'rgba(34,197,94,.06)',tension:.4,fill:true,pointRadius:4},
+  {label:'Target 37%',data:months.map(()=>37),borderColor:'rgba(245,158,11,.4)',borderDash:[6,3],pointRadius:0},
+]},options:{...base,scales:{x:{...base.scales.x},y:{...base.scales.y,min:28,max:42,ticks:{callback:v=>`${v}%`}}}}});
+ 
+const lineColors = [COLORS.green,COLORS.blue,COLORS.cyan,COLORS.amber,COLORS.purple];
+fc('c-mt-top5',{type:'line',data:{labels:['Jan','Feb','Mar','Apr','May','Jun'],datasets:
+  Object.entries(clientMonthlyMargins).map(([name,data],i)=>({
+    label:name.length>14?name.substring(0,14)+'…':name,data,borderColor:lineColors[i],tension:.4,pointRadius:3,fill:false
+  }))
+},options:{...base,scales:{x:{...base.scales.x},y:{...base.scales.y,min:30,max:60,ticks:{callback:v=>`${v}%`}}}}});
+ 
+const decliningClients = ['Echo Valley Store','Northview Crockery','Redwood General Store','Jasper Trade House'];
+const decliningDrops = [-9.8,-10.1,-8.2,-1.8];
+fc('c-mt-declining',{type:'bar',data:{
+  labels:decliningClients.map(n=>n.length>16?n.substring(0,16)+'…':n),
+  datasets:[{label:'Margin Change (pp)',data:decliningDrops,
+    backgroundColor:decliningDrops.map(d=>d<-8?'rgba(239,68,68,.7)':'rgba(245,158,11,.7)'),borderRadius:5}]
+},options:{...base,plugins:{legend:{display:false}},scales:{x:{...base.scales.x},y:{...base.scales.y,ticks:{callback:v=>`${v}pp`}}}}});
+ 
+// Outstanding
+fc('c-outstanding-bar',{type:'bar',data:{
+  labels:withAR.map(c=>c.name.length>16?c.name.substring(0,16)+'…':c.name),
+  datasets:[{label:'Outstanding AR (M)',data:withAR.map(c=>+M(c.outstanding)),
+    backgroundColor:withAR.map(c=>c.riskLevel==='HIGH'?'rgba(239,68,68,.7)':c.riskLevel==='MEDIUM'?'rgba(245,158,11,.7)':'rgba(34,197,94,.7)'),borderRadius:5}]
+},options:{...base,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{...base.scales.x,ticks:{callback:v=>`${v}M`}},y:{...base.scales.y,ticks:{font:{size:9}}}}}});
+ 
+fc('c-dso-bar',{type:'bar',data:{
+  labels:withAR.map(c=>c.name.length>14?c.name.substring(0,14)+'…':c.name),
+  datasets:[{label:'DSO (Days)',data:withAR.map(c=>c.dso),
+    backgroundColor:withAR.map(c=>c.dso>90?'rgba(239,68,68,.7)':c.dso>45?'rgba(245,158,11,.7)':'rgba(34,197,94,.7)'),borderRadius:5}]
+},options:{...base,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{...base.scales.x},y:{...base.scales.y,ticks:{font:{size:9}}}}}});
+ 
+// Collection
+const poorCnt  = clients.filter(c=>c.collEff<70).length;
+const watchCnt = clients.filter(c=>c.collEff>=70&&c.collEff<90).length;
+const goodCnt  = clients.filter(c=>c.collEff>=90).length;
+fc('c-coll-pie',{type:'doughnut',data:{
+  labels:['POOR (<70%)','WATCH (70-90%)','GOOD (90%+)'],
+  datasets:[{data:[poorCnt,watchCnt,goodCnt],backgroundColor:[COLORS.red,COLORS.amber,COLORS.green],borderWidth:0}]
+},options:{responsive:true,maintainAspectRatio:false,cutout:'55%',plugins:{legend:{position:'bottom',labels:{boxWidth:10,color:COLORS.text}}}}});
+ 
+const worst8 = byCollAsc.filter(c=>c.collEff<100).slice(0,8);
+fc('c-coll-worst',{type:'bar',data:{
+  labels:worst8.map(c=>c.name.length>14?c.name.substring(0,14)+'…':c.name),
+  datasets:[{label:'Efficiency %',data:worst8.map(c=>+c.collEff.toFixed(1)),
+    backgroundColor:worst8.map(c=>c.collEff<70?'rgba(239,68,68,.7)':'rgba(245,158,11,.7)'),borderRadius:5}]
+},options:{...base,indexAxis:'y',plugins:{legend:{display:false}},
+  scales:{x:{...base.scales.x,min:0,max:100,ticks:{callback:v=>`${v}%`}},y:{...base.scales.y,ticks:{font:{size:9}}}}}});
+ 
+// Overdue chart
+fc('c-overdue-chart',{type:'bar',data:{
+  labels:withAR.map(d=>d.name.length>18?d.name.substring(0,18)+'…':d.name),
+  datasets:[{label:'Outstanding AR (M)',data:withAR.map(d=>+M(d.outstanding)),
+    backgroundColor:withAR.map(d=>d.riskLevel==='HIGH'?'rgba(239,68,68,.7)':d.riskLevel==='MEDIUM'?'rgba(245,158,11,.7)':'rgba(34,197,94,.7)'),borderRadius:5}]
+},options:{...base,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{...base.scales.x,ticks:{callback:v=>`${v}M`}},y:{...base.scales.y,ticks:{font:{size:9}}}}}});
+ 
+// Margin alerts charts
+const alertClients = marginAlerts.map(a=>a.name.length>16?a.name.substring(0,16)+'…':a.name);
+fc('c-ma-change',{type:'bar',data:{
+  labels:alertClients,
+  datasets:[
+    {label:'Prior Year Margin',data:marginAlerts.map(a=>a.prevMargin),backgroundColor:'rgba(34,197,94,.4)',borderRadius:4},
+    {label:'Current Margin',   data:marginAlerts.map(a=>a.curMargin), backgroundColor:marginAlerts.map(a=>a.severity==='CRITICAL'?'rgba(239,68,68,.7)':'rgba(245,158,11,.7)'),borderRadius:4},
+  ]
+},options:{...base,scales:{x:{...base.scales.x},y:{...base.scales.y,ticks:{callback:v=>`${v}%`}}}}});
+ 
+fc('c-ma-growth',{type:'bar',data:{
+  labels:alertClients,
+  datasets:[
+    {label:'Revenue Growth %',  data:[marginAlerts.map(()=>18.3)[0],...[11.2,8.4,6.0]],  backgroundColor:'rgba(212,20,90,.5)',borderRadius:4},
+    {label:'Team Cost Growth %',data:[43.2,28.1,24.6,9.8], backgroundColor:'rgba(239,68,68,.6)',borderRadius:4},
+  ]
+},options:{...base,scales:{x:{...base.scales.x},y:{...base.scales.y,ticks:{callback:v=>`${v}%`}}}}});
+ 
+// Top5 / Bot5 by GP
+const top5 = byGPDesc.slice(0,5);
+const bot5 = byGPDesc.slice(-5).reverse();
+fc('c-top5-bar',{type:'bar',data:{
+  labels:top5.map(c=>c.name.length>14?c.name.substring(0,14)+'…':c.name),
+  datasets:[{label:'Gross Profit (M)',data:top5.map(c=>+M(c.gp)),backgroundColor:'rgba(34,197,94,.7)',borderRadius:5}]
+},options:{...base,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{...base.scales.x,ticks:{callback:v=>`${v}M`}},y:{...base.scales.y,ticks:{font:{size:9}}}}}});
+ 
+fc('c-bot5-bar',{type:'bar',data:{
+  labels:bot5.map(c=>c.name.length>14?c.name.substring(0,14)+'…':c.name),
+  datasets:[{label:'Gross Profit (M)',data:bot5.map(c=>+M(c.gp)),backgroundColor:'rgba(239,68,68,.7)',borderRadius:5}]
+},options:{...base,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{...base.scales.x,ticks:{callback:v=>`${v}M`}},y:{...base.scales.y,ticks:{font:{size:9}}}}}});
+ 
+const topbot = [...top5,...bot5];
+fc('c-topbot-compare',{type:'bar',data:{
+  labels:topbot.map(c=>c.name.length>12?c.name.substring(0,12)+'…':c.name),
+  datasets:[
+    {label:'Revenue',     data:topbot.map(c=>+M(c.rev)),  backgroundColor:'rgba(212,20,90,.5)',borderRadius:4},
+    {label:'Team Cost',   data:topbot.map(c=>+M(c.cost)), backgroundColor:'rgba(239,68,68,.5)',borderRadius:4},
+    {label:'Gross Profit',data:topbot.map(c=>+M(c.gp)),   backgroundColor:'rgba(34,197,94,.7)',borderRadius:4},
+  ]
+},options:{...base,scales:{x:{...base.scales.x,ticks:{font:{size:9}}},y:{...base.scales.y,ticks:{callback:v=>`${v}M`}}}}});
+ 
+// ══════════════════════════════════════════════════
+// TABLE RENDERERS
+// ══════════════════════════════════════════════════
+function fmtPKR(n){return 'Rs.'+Math.round(n).toLocaleString();}
+function fmtM(n){return 'Rs.'+(n/1e6).toFixed(2)+'M';}
+ 
+// Revenue ranked
+let cumPct = 0;
+const revTbody = document.getElementById('rev-tbody');
+byRevDesc.forEach((c,i)=>{
+  cumPct += c.pct;
+  const mCls = c.margin>=40?'good':c.margin>=20?'watch':'poor';
+  revTbody.innerHTML += `<tr>
+    <td>${i+1}</td><td>${c.name}</td>
+    <td class="num">${fmtPKR(c.rev)}</td>
+    <td class="num">${c.pct.toFixed(2)}%</td>
+    <td class="num">${cumPct.toFixed(1)}%</td>
+    <td class="num"><span class="pill ${mCls}">${c.margin.toFixed(1)}%</span></td>
+  </tr>`;
+});
+ 
+// Profitability ranking
+const profTbody = document.getElementById('prof-tbody');
+byGPDesc.forEach((c,i)=>{
+  const mCls = c.margin>=40?'good':c.margin>=20?'watch':'poor';
+  profTbody.innerHTML += `<tr>
+    <td>${i+1}</td><td>${c.name}</td>
+    <td class="num">${fmtPKR(c.rev)}</td>
+    <td class="num">${fmtPKR(c.cost)}</td>
+    <td class="num">${fmtPKR(c.gp)}</td>
+    <td class="num">${c.margin.toFixed(1)}%</td>
+    <td><span class="pill ${mCls}">${c.marginStatus}</span></td>
+  </tr>`;
+});
+ 
+// Margin table
+const marginTbody = document.getElementById('margin-tbody');
+byMarginDesc.forEach((c,i)=>{
+  const mCls = c.margin>=40?'good':c.margin>=20?'watch':'poor';
+  marginTbody.innerHTML += `<tr>
+    <td>${i+1}</td><td>${c.name}</td>
+    <td class="num">${fmtPKR(c.rev)}</td>
+    <td class="num">${fmtPKR(c.cost)}</td>
+    <td class="num">${fmtPKR(c.gp)}</td>
+    <td class="num">${c.margin.toFixed(1)}%</td>
+    <td><span class="pill ${mCls}">${c.marginStatus}</span></td>
+  </tr>`;
+});
+ 
+// Margin trends YoY table
+const mtYoY = document.getElementById('mt-yoy-tbody');
+marginYoY.forEach(r=>{
+  const diff = r.fy25 - r.fy24;
+  const cls = diff >= 0 ? 'up' : diff > -5 ? 'flat' : 'down';
+  const arrow = diff >= 0 ? '▲' : '▼';
+  mtYoY.innerHTML += `<tr>
+    <td>${r.name}</td>
+    <td class="num">${r.fy23.toFixed(1)}%</td>
+    <td class="num">${r.fy24.toFixed(1)}%</td>
+    <td class="num">${r.fy25.toFixed(1)}%</td>
+    <td><span class="pill ${cls}">${arrow} ${Math.abs(diff).toFixed(1)}pp</span></td>
+  </tr>`;
+});
+ 
+// Outstanding
+const outTbody = document.getElementById('out-tbody');
+withAR.forEach((c,i)=>{
+  const riskCls = c.riskLevel==='HIGH'?'high':c.riskLevel==='MEDIUM'?'medium':'low';
+  outTbody.innerHTML += `<tr>
+    <td>${i+1}</td><td>${c.name}</td>
+    <td class="num">${fmtPKR(c.rev)}</td>
+    <td class="num">${fmtPKR(c.collected)}</td>
+    <td class="num">${fmtPKR(c.outstanding)}</td>
+    <td class="num">${c.dso} d</td>
+    <td><span class="pill ${riskCls}">${c.riskLevel}</span></td>
+  </tr>`;
+});
+ 
+// Collection
+const collTbody = document.getElementById('coll-tbody');
+byCollAsc.forEach((c,i)=>{
+  const stCls = c.collStatus==='POOR'?'poor':c.collStatus==='WATCH'?'watch':'good';
+  collTbody.innerHTML += `<tr>
+    <td>${i+1}</td><td>${c.name}</td>
+    <td class="num">${fmtPKR(c.rev)}</td>
+    <td class="num">${fmtPKR(c.collected)}</td>
+    <td class="num">${c.collEff.toFixed(1)}%</td>
+    <td><span class="pill ${stCls}">${c.collStatus}</span></td>
+  </tr>`;
+});
+ 
+// Overdue alert cards
+function buildAlertCards(containerId, data){
+  const c = document.getElementById(containerId);
+  if(!c)return;
+  data.forEach(d=>{
+    const effColor = d.collEff<50?'var(--red)':d.collEff<80?'var(--amber)':'var(--green)';
+    const lvl = d.riskLevel ? d.riskLevel.toLowerCase() : 'low-a';
+    c.innerHTML += `<div class="alert-card ${lvl}">
+      <div class="alert-name">${d.name}</div>
+      <div class="alert-meta">
+        <div class="alert-item">AR: <span>${fmtM(d.outstanding)}</span></div>
+        <div class="alert-item">DSO: <span>${d.dso} days</span></div>
+        <div class="alert-item">Eff: <span style="color:${effColor}">${d.collEff.toFixed(0)}%</span></div>
+        <div class="alert-item">Margin: <span>${d.margin.toFixed(1)}%</span></div>
+      </div>
+      <div class="prog-wrap"><div class="prog-bar" style="width:${Math.min(d.collEff,100)}%;background:${effColor}"></div></div>
+    </div>`;
+  });
+}
+buildAlertCards('high-alerts',   withAR.filter(c=>c.riskLevel==='HIGH'));
+buildAlertCards('medium-alerts', withAR.filter(c=>c.riskLevel==='MEDIUM'));
+buildAlertCards('low-alerts',    withAR.filter(c=>c.riskLevel==='LOW'));
+ 
+// Margin alert cards
+function buildMarginAlerts(containerId, alerts){
+  const c = document.getElementById(containerId);
+  if(!c)return;
+  alerts.forEach(a=>{
+    const dropColor = a.severity==='CRITICAL'?'var(--red)':'var(--amber)';
+    c.innerHTML += `<div class="margin-alert-card">
+      <div class="margin-alert-header">
+        <div class="margin-alert-name">⚠ ${a.name}</div>
+        <div class="margin-alert-badge">${a.severity}</div>
+      </div>
+      <div class="margin-alert-detail">
+        <div class="margin-alert-item">Prior Margin: <span>${a.prevMargin.toFixed(1)}%</span></div>
+        <div class="margin-alert-item">Current: <span style="color:${dropColor}">${a.curMargin.toFixed(1)}%</span></div>
+        <div class="margin-alert-item">Drop: <span style="color:${dropColor}">▼ ${a.drop.toFixed(1)}pp</span></div>
+        <div class="margin-alert-item">Revenue: <span>${fmtM(a.rev)}</span></div>
+      </div>
+      <div style="font-size:10px;color:var(--text3);margin-top:8px;border-top:1px solid var(--border);padding-top:6px">
+        💡 ${a.reason}
+      </div>
+      <div class="prog-wrap" style="margin-top:6px"><div class="prog-bar" style="width:${a.curMargin*2}%;background:${dropColor}"></div></div>
+    </div>`;
+  });
+}
+buildMarginAlerts('crit-alerts', marginAlerts.filter(a=>a.severity==='CRITICAL'));
+buildMarginAlerts('warn-alerts', marginAlerts.filter(a=>a.severity==='WARNING'));
+ 
+// Top5 / Bottom5 tables
+const top5Tbody = document.getElementById('top5-tbody');
+top5.forEach((c,i)=>{
+  const mCls = c.margin>=40?'good':c.margin>=20?'watch':'poor';
+  top5Tbody.innerHTML += `<tr>
+    <td>${i+1}</td><td>${c.name}</td>
+    <td class="num">${fmtM(c.rev)}</td>
+    <td class="num">${fmtM(c.gp)}</td>
+    <td class="num"><span class="pill ${mCls}">${c.margin.toFixed(1)}%</span></td>
+  </tr>`;
+});
+const bot5Tbody = document.getElementById('bot5-tbody');
+bot5.forEach((c,i)=>{
+  const mCls = c.margin>=40?'good':c.margin>=20?'watch':'poor';
+  bot5Tbody.innerHTML += `<tr>
+    <td>${i+1}</td><td>${c.name}</td>
+    <td class="num">${fmtM(c.rev)}</td>
+    <td class="num">${fmtM(c.gp)}</td>
+    <td class="num"><span class="pill ${mCls}">${c.margin.toFixed(1)}%</span></td>
+  </tr>`;
+});
+ 
+// ══════════════════════════════════════════════════
+// TABLE FILTER
+// ══════════════════════════════════════════════════
+function filterTable(tableId, query, col){
+  const tbl = document.getElementById(tableId);
+  if(!tbl)return;
+  const rows = tbl.querySelectorAll('tbody tr');
+  const q = query.toLowerCase();
+  rows.forEach(r=>{
+    const cells = r.querySelectorAll('td');
+    const match = !q || (cells[col] && cells[col].textContent.toLowerCase().includes(q));
+    r.style.display = match?'':'none';
+  });
+}
+ 
+// ══════════════════════════════════════════════════
+// TAB SWITCH
+// ══════════════════════════════════════════════════
+const tabMeta = {
+  overview:       {title:'Executive Summary',         sub:'Client Profitability Dashboard · FY2025'},
+  pl:             {title:'Profit & Loss Statement',   sub:'Income Statement · FY2025'},
+  'rev-ranked':   {title:'Revenue Ranked',            sub:'Client Analytics · 20 Clients'},
+  'prof-ranking': {title:'Profitability Ranking',     sub:'Client Analytics · GP & Margin'},
+  margin:         {title:'Margin per Client',         sub:'Client Analytics · Individual Margins'},
+  'margin-trends':{title:'Margin Trends',             sub:'Client Analytics · Monthly & YoY'},
+  outstanding:    {title:'Outstanding AR & DSO',      sub:'Client Analytics · Per Client'},
+  collection:     {title:'Collection Efficiency',     sub:'Client Analytics · Collection %'},
+  overdue:        {title:'Overdue Alerts',            sub:'Client Analytics · Action Required'},
+  'margin-alerts':{title:'Margin Alerts',             sub:'Client Analytics · Profitability Warnings'},
+  top10:          {title:'Top 5 / Bottom 5',          sub:'Client Analytics · Profitability Ranking'},
+};
+ 
+function switchTab(id, el){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn,.nav-item').forEach(b=>b.classList.remove('active'));
+  const panel = document.getElementById('tab-'+id);
+  if(panel) panel.classList.add('active');
+  document.querySelectorAll(`[data-tab="${id}"]`).forEach(b=>b.classList.add('active'));
+  if(el) el.classList.add('active');
+  const m = tabMeta[id]||{};
+  document.getElementById('tb-title').textContent = m.title||id;
+  document.getElementById('tb-sub').textContent = m.sub||'';
+}
+ 
+// ══════════════════════════════════════════════════
+// CLOCK
+// ══════════════════════════════════════════════════
+function tick(){
+  const n=new Date();
+  document.getElementById('upd-time').textContent=n.toLocaleTimeString();
+  document.getElementById('tb-date').textContent=n.toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short',year:'numeric'});
+}
+tick(); setInterval(tick,30000);
+ 
+function refreshData(){
+  const b=document.querySelector('.tb-btn');
+  b.textContent='↻ Refreshing…';b.disabled=true;
+  setTimeout(()=>{b.textContent='↻ Refresh';b.disabled=false;tick();},1200);
+}
+</script>
+</body>
+</html>
