@@ -1,0 +1,659 @@
+{
+  "name": "Offer 2 new",
+  "nodes": [
+    {
+      "parameters": {
+        "resource": "invoice",
+        "operation": "getAll",
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.quickbooks",
+      "typeVersion": 1,
+      "position": [
+        -800,
+        -192
+      ],
+      "id": "9bbd929c-7ed3-4df2-913d-654dea0a1dbe",
+      "name": "Get many invoices",
+      "credentials": {
+        "quickBooksOAuth2Api": {
+          "id": "JcaVQTZFLP4SC8K7",
+          "name": "QuickBooks Online account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1088,
+        -48
+      ],
+      "id": "26729e2f-7a8c-4301-aa55-2607bbae7f33",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(item => {\n  const d = item.json;\n\n  return {\n    json: {\n      'Client Name': d.CustomerRef?.name || '',\n      'Invoice Amount': d.TotalAmt || 0,\n      'Hours Logged': 0, // will come from sheets later\n      'Hourly Rate': 20, // temporary default\n      'Invoice Date': d.TxnDate || '',\n      'Due Date': d.DueDate || '',\n      'Payment Status': d.Balance === 0 ? 'Paid' : 'Unpaid',\n      'Team Member': 'Unknown',\n      'Week': ''\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -592,
+        -192
+      ],
+      "id": "d6ec2810-53b3-4bc4-94b0-ef53b9ec38ea",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "advanced": true,
+        "mergeByFields": {
+          "values": [
+            {
+              "field1": "Client Name",
+              "field2": "Client Name"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -352,
+        -192
+      ],
+      "id": "59f1d589-4a75-4bc0-ac75-55e3e0674b4f",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================\n// CALCULATE MARGIN & ALERTS (Offer 2 Core)\n// ============================================\n\nconst items = $input.all();\nconst today = new Date();\nconst results = [];\n\nfor (const item of items) {\n  const d = item.json;\n\n  // 1. Data extraction\n  const clientName = d['Client Name'] || 'Unknown';\n  const revenue = parseFloat(d['Invoice Amount']) || 0;\n  const hours = parseFloat(d['Hours Logged']) || 0;\n  const hourlyRate = parseFloat(d['Hourly Rate']) || 20;\n\n  // 2. Financial Calculations\n  const teamCost = hours * hourlyRate;\n  const profit = revenue - teamCost;\n  \n  // Margin calculate karo (revenue 0 ho toh error na aaye)\n  const marginPercent = revenue > 0 ? parseFloat(((profit / revenue) * 100).toFixed(1)) : 0;\n\n  // 3. Overdue Check (14+ days past Due Date)\n  let overdueFlag = false;\n  let daysOverdue = 0;\n  \n  if (d['Payment Status'] === 'Unpaid' && d['Due Date']) {\n    const dueDate = new Date(d['Due Date']);\n    const diffTime = today - dueDate;\n    daysOverdue = Math.floor(diffTime / (1000 * 60 * 60 * 24));\n    \n    if (daysOverdue > 14) {\n      overdueFlag = true;\n    }\n  }\n\n  // 4. Alerts & Color Coding\n  const lowMarginAlert = marginPercent < 30; // Threshold 30%\n\n  let colorStatus = 'GREEN';\n  if (marginPercent < 20) colorStatus = 'RED';\n  else if (marginPercent < 30) colorStatus = 'ORANGE';\n  else if (marginPercent < 50) colorStatus = 'YELLOW';\n\n  results.push({\n    json: {\n      clientName,\n      totalRevenue: revenue,\n      totalHours: hours,\n      hourlyRate: hourlyRate,\n      teamCost: teamCost,\n      profit: profit,\n      marginPercent: marginPercent,\n      colorStatus: colorStatus,\n      paymentStatus: d['Payment Status'],\n      dueDate: d['Due Date'],\n      overdueFlag: overdueFlag,\n      daysOverdue: daysOverdue > 0 ? daysOverdue : 0,\n      lowMarginAlert: lowMarginAlert,\n      teamMember: d['Team Member'] || 'Unknown',\n      week: d['Week'] || ''\n    }\n  });\n}\n\n// Margin ke hisaab se sort karo (Sabse zyada margin wala sabse upar)\nresults.sort((a, b) => b.json.marginPercent - a.json.marginPercent);\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -384,
+        48
+      ],
+      "id": "0b10e37f-eb1a-4875-9466-fa71324cd4a4",
+      "name": "Calculate Margin Per client"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================\n// SMART MARGIN CALCULATION (Offer 2)\n// ============================================\n\nconst items = $input.all();\nconst today = new Date();\nconst results = [];\n\nfor (const item of items) {\n  const d = item.json;\n\n  // 1. Data Extraction\n  const clientName = d['Client Name'] || d['clientName'] || 'Unknown';\n  const revenue = parseFloat(d['Invoice Amount']) || parseFloat(d['totalRevenue']) || 0;\n  const hours = parseFloat(d['Hours Logged']) || parseFloat(d['totalHours']) || 0;\n  const hourlyRate = parseFloat(d['Hourly Rate']) || parseFloat(d['hourlyRate']) || 20;\n\n  // Capacity & Utilization\n  const capacityHours = parseFloat(d['Capacity hours']) || 40;\n  const utilizationPercent = capacityHours > 0\n    ? parseFloat(((hours / capacityHours) * 100).toFixed(1))\n    : 0;\n\n  // ✅ NEW: Unique key per week + client (overwrite nahi hoga)\n  const week = d['Week'] || d['week'] || '';\n  const weekClient = week + '_' + clientName;\n\n  // 2. Financial Calculations\n  const teamCost = hours * hourlyRate;\n  const profit = revenue - teamCost;\n  const marginPercent = revenue > 0 ? parseFloat(((profit / revenue) * 100).toFixed(1)) : 0;\n\n  // 3. Overdue & Status Logic\n  let overdueFlag = false;\n  let daysOverdue = 0;\n  const dueDateVal = d['Due Date'] || d['dueDate'];\n  const paymentStatus = d['Payment Status'] || d['paymentStatus'] || 'Unpaid';\n\n  if (paymentStatus === 'Unpaid' && dueDateVal) {\n    const dueDate = new Date(dueDateVal);\n    const diffTime = today - dueDate;\n    daysOverdue = Math.floor(diffTime / (1000 * 60 * 60 * 24));\n    if (daysOverdue > 14) overdueFlag = true;\n  }\n\n  const lowMarginAlert = marginPercent < 30;\n\n  results.push({\n    json: {\n      weekClient,        // ✅ NEW - unique match key\n      clientName,\n      week,\n      totalRevenue: revenue,\n      totalHours: hours,\n      hourlyRate: hourlyRate,\n      teamCost: teamCost,\n      profit: profit,\n      marginPercent: marginPercent,\n      colorStatus: marginPercent < 20 ? 'RED' : (marginPercent < 30 ? 'ORANGE' : 'GREEN'),\n      paymentStatus: paymentStatus,\n      dueDate: dueDateVal || '',\n      overdueFlag: overdueFlag,\n      daysOverdue: daysOverdue > 0 ? daysOverdue : 0,\n      lowMarginAlert: lowMarginAlert,\n      teamMember: d['Team Member'] || d['teamMember'] || 'Unknown',\n      capacityHours: capacityHours,\n      utilizationPercent: utilizationPercent,\n    }\n  });\n}\n\n// Sort: Best margin first\nresults.sort((a, b) => b.json.marginPercent - a.json.marginPercent);\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -64,
+        -176
+      ],
+      "id": "519f44b3-20bf-4494-b525-23daa8ae6993",
+      "name": "Prepare Dashboard Data"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1vnCCkHS06XIOjpXYq07SkUw-YuUOk_LXZE89vX9S8JE",
+          "mode": "list",
+          "cachedResultName": "invoice team hours",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vnCCkHS06XIOjpXYq07SkUw-YuUOk_LXZE89vX9S8JE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 691528844,
+          "mode": "list",
+          "cachedResultName": "Week 4 invoices",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vnCCkHS06XIOjpXYq07SkUw-YuUOk_LXZE89vX9S8JE/edit#gid=691528844"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -800,
+        32
+      ],
+      "id": "b578a00b-3118-4143-a528-b9a4f0d61306",
+      "name": "use Toggle or sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Z6JOmertUOsF0iQG",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1Zmf7Aluod8la9CwKfgEpuCwDXtswbHUDgm5D2QVp_E0",
+          "mode": "list",
+          "cachedResultName": "Lokerstudio data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Zmf7Aluod8la9CwKfgEpuCwDXtswbHUDgm5D2QVp_E0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Zmf7Aluod8la9CwKfgEpuCwDXtswbHUDgm5D2QVp_E0/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {
+            "clientName": "={{ $json.clientName }}",
+            "totalRevenue": "={{ $json.totalRevenue }}",
+            "totalHours": "={{ $json.totalHours }}",
+            "hourlyRate": "={{ $json.hourlyRate }}",
+            "teamCost": "={{ $json.teamCost }}",
+            "profit": "={{ $json.profit }}",
+            "marginPercent": "={{ $json.marginPercent }}",
+            "colorStatus": "={{ $json.colorStatus }}",
+            "paymentStatus": "={{ $json.paymentStatus }}",
+            "dueDate": "={{ $json.dueDate }}",
+            "overdueFlag": "={{ $json.overdueFlag }}",
+            "daysOverdue": "={{ $json.daysOverdue }}",
+            "lowMarginAlert": "={{ $json.lowMarginAlert }}",
+            "teamMember": "={{ $json.teamMember }}",
+            "week": "={{ $json.week }}",
+            "capacityHours": "={{ $json.capacityHours }}",
+            "utilizationPercent": "={{ $json.utilizationPercent }}",
+            "weekClient": "={{ $json.weekClient }}"
+          },
+          "matchingColumns": [
+            "weekClient"
+          ],
+          "schema": [
+            {
+              "id": "clientName",
+              "displayName": "clientName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "totalRevenue",
+              "displayName": "totalRevenue",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "totalHours",
+              "displayName": "totalHours",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "hourlyRate",
+              "displayName": "hourlyRate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "teamCost",
+              "displayName": "teamCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "profit",
+              "displayName": "profit",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "marginPercent",
+              "displayName": "marginPercent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "colorStatus",
+              "displayName": "colorStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "paymentStatus",
+              "displayName": "paymentStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "dueDate",
+              "displayName": "dueDate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "overdueFlag",
+              "displayName": "overdueFlag",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "daysOverdue",
+              "displayName": "daysOverdue",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lowMarginAlert",
+              "displayName": "lowMarginAlert",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "teamMember",
+              "displayName": "teamMember",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "week",
+              "displayName": "week",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "capacityHours",
+              "displayName": "capacityHours",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "utilizationPercent",
+              "displayName": "utilizationPercent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "weekClient",
+              "displayName": "weekClient",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        192,
+        -192
+      ],
+      "id": "6e3a7189-cc01-4b91-8db3-eea050c2f086",
+      "name": "Append or update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Z6JOmertUOsF0iQG",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================\n// BUILD OVERDUE INVOICE ALERT\n// ============================================\nconst allClients = $('Calculate Margin Per client').all().map(r => r.json);\nconst overdueClients = allClients.filter(c => c.overdueFlag);\nconst lowMarginClients = allClients.filter(c => c.lowMarginAlert);\n\nif (overdueClients.length === 0 && lowMarginClients.length === 0) {\n  return [{ json: { skip: true, subject: '', body: '' } }];\n}\n\nconst today = new Date().toLocaleDateString('en-US', {\n  weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'\n});\n\nconst best = allClients[0];\nconst worst = allClients[allClients.length - 1];\n\n// ── Overdue Section ──────────────────────────────────\nlet overdueSection = 'None this week.';\nif (overdueClients.length > 0) {\n  overdueSection = overdueClients\n    .map(c =>\n      `  - ${c.clientName}: Due Date ${c.dueDate} ` +\n      `(${c.daysOverdue} days overdue) | ` +\n      `Team: ${c.teamMember} | ` +\n      `Invoice: PKR ${c.totalRevenue.toLocaleString()} | ` +\n      `Status: ${c.paymentStatus}`\n    )\n    .join('\\n');\n}\n\n// ── Low Margin Section ───────────────────────────────\nlet lowMarginSection = 'All clients above 30% margin.';\nif (lowMarginClients.length > 0) {\n  lowMarginSection = lowMarginClients\n    .map(c =>\n      `  - ${c.clientName}: ${c.marginPercent}% margin ` +\n      `(PKR ${c.profit.toLocaleString()} profit) | ` +\n      `Team: ${c.teamMember} | ` +\n      `Hours: ${c.totalHours}h @ PKR ${c.hourlyRate}/h | ` +\n      `Status: ${c.colorStatus}`\n    )\n    .join('\\n');\n}\n\n// ── Email Body ───────────────────────────────────────\nconst emailBody = `Good morning,\n\nWeekly Financial Nerve Center Report — ${today}\n\n\nTOP CLIENT\n\n${best.clientName} — ${best.marginPercent}% margin (PKR ${best.profit.toLocaleString()} profit) | Team: ${best.teamMember}\n\n\nWORST CLIENT\n\n${worst.clientName} — ${worst.marginPercent}% margin (PKR ${worst.profit.toLocaleString()} profit) | Team: ${worst.teamMember}\n\n\nOVERDUE INVOICES (14+ days past due date)\n\n${overdueSection}\n\n\nLOW MARGIN ALERTS (below 30%)\n\n${lowMarginSection}\n\nFull dashboard: https://financial-dashboard-ten-omega.vercel.app/\n\nFinancial Nerve Center — Automated Report`;\n\nreturn [{\n  json: {\n    skip: false,\n    subject: `⚠️ Financial Alert ${today}`,\n    body: emailBody\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -96,
+        80
+      ],
+      "id": "e6fd6d63-86b4-47a4-9b99-335a220ee5f1",
+      "name": "build email content"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8184c96a-b0dc-4e2d-b876-2775780d172c",
+              "leftValue": "={{ $json.skip }}",
+              "rightValue": "false",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        128,
+        80
+      ],
+      "id": "f172c41f-745a-4aa2-b122-859390e47ead",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "sendTo": "nimra@botifyhub.io",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        384,
+        -64
+      ],
+      "id": "6203eafb-d798-4912-975b-e54a31be9a05",
+      "name": "Send a message",
+      "webhookId": "75683b82-677b-4d9d-bc98-0be4b0faa2c5",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "a2tLhsSE21RX2C0C",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all();\n\nconst missing = [];\nconst logged = [];\n\nfor (const row of rows) {\n  const d = row.json;\n\n  const member = String(d['Team Member'] || '').trim();\n  const hours = parseFloat(String(d['Hours Logged'] || '0')) || 0;\n\n  if (!member || member === 'Unknown') continue;\n\n  // 🔥 MAIN CONDITION\n  if (hours === 0) {\n    missing.push(member);\n  } else {\n    logged.push({ member, hours });\n  }\n}\n\n// Agar sab ne hours dal diye → no email\nif (missing.length === 0) {\n  return [{ json: { skip: true, subject: '', body: '' } }];\n}\n\n// Format\nconst missingList = missing.map(m => `  - ${m}`).join('\\n');\nconst loggedList = logged.map(l => `  - ${l.member}: ${l.hours} hours`).join('\\n') || '  None';\n\n// Email\nconst body = `Hi team,\n\nTimesheet Alert 🚨\n\nThe following members have NOT logged hours (0 hours):\n${missingList}\n\n----------------------------------\n\nMembers who logged hours:\n${loggedList}\n\nPlease update your timesheets.\n\nFinancial Nerve Center — Automated Alert`;\n\nreturn [{\n  json: {\n    skip: false,\n    subject: `Timesheet Alert`,\n    body: body,\n    missingMembers: missing\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -592,
+        208
+      ],
+      "id": "9fec913b-381d-4182-839c-d39b7746fa1e",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6a1e9a5a-9117-41f1-8254-3992df55436a",
+              "leftValue": "={{$json.skip}}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -352,
+        272
+      ],
+      "id": "d7a6c63e-27dc-4503-8283-db5464469099",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "sendTo": "nimra@botifyhub.io",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -64,
+        304
+      ],
+      "id": "beb76992-c8b8-4a93-b04a-5bece5463b54",
+      "name": "Send a message1",
+      "webhookId": "6c65f757-3f91-4709-9ecf-b42b83979e10",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "a2tLhsSE21RX2C0C",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get many invoices",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "use Toggle or sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many invoices": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Calculate Margin Per client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Margin Per client": {
+      "main": [
+        [
+          {
+            "node": "Prepare Dashboard Data",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "build email content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "use Toggle or sheets": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          },
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Dashboard Data": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "build email content": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "12f61db8-1a16-4917-9843-9903bf870194",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f77dcba69f840eaf332860a1ff5909f53226ba6ed861ff6a2c13ce67654eeacc"
+  },
+  "id": "nMuv325FcV0CVJmc",
+  "tags": []
+}
